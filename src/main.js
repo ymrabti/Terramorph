@@ -1,9 +1,13 @@
-import { Map } from 'maplibre-gl';
+import { Map, setWorkerUrl } from 'maplibre-gl';
+import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { feature } from 'topojson-client';
 import { geoCentroid } from 'd3-geo';
 import world from 'world-atlas/countries-50m.json';
 import { rotator, moveGeometry, maxAbsLat, areaKm2 } from './geo.js';
+
+// Bundling moves maplibre away from its worker file; point it at the real one.
+setWorkerUrl(workerUrl);
 
 const MAX_LAT = 84; // Web Mercator ends at ~85.05°
 const COLORS = ['#e4572e', '#2e86ab', '#7a9e2e', '#a23b72', '#f1a208', '#3b3b98'];
