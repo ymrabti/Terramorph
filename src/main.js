@@ -1,0 +1,123 @@
+import { Map } from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
+import { feature } from 'topojson-client';
+import { geoCentroid } from 'd3-geo';
+import world from 'world-atlas/countries-50m.json';
+import { rotator, moveGeometry, maxAbsLat, areaKm2 } from './geo.js';
+
+const MAX_LAT = 84; // Web Mercator ends at ~85.05°
+const COLORS = ['#e4572e', '#2e86ab', '#7a9e2e', '#a23b72', '#f1a208', '#3b3b98'];
+
+const countries = feature(world, world.objects.countries)
+  .features.filter((f) => f.properties.name !== 'Antarctica')
+  .map((f, i) => ({ ...f, id: i }));
+
+const map = new Map({
+  container: 'map',
+  style: 'https://tiles.openfreemap.org/styles/positron',
+  center: [0, 30],
+  zoom: 1.4,
+});
+
+let copies = [];
+let nextId = 0;
+
+function redraw() {
+  map.getSource('copies').setData({
+    type: 'FeatureCollection',
+    features: copies.map((c) => ({ type: 'Feature', properties: { id: c.id, color: c.color }, geometry: c.geometry })),
+  });
+}
+
+const legend = document.getElementById('legend');
+function renderLegend() {
+  legend.replaceChildren(
+    ...copies.map((c) => {
+      const li = document.createElement('li');
+      const swatch = Object.assign(document.createElement('span'), { className: 'swatch' });
+      swatch.style.background = c.color;
+      const name = Object.assign(document.createElement('span'), { className: 'name', textContent: c.name });
+      const area = Object.assign(document.createElement('span'), {
+        className: 'area',
+        textContent: `${Math.round(c.area).toLocaleString()} km²`,
+      });
+      const remove = Object.assign(document.createElement('button'), { textContent: '×', ariaLabel: `Remove ${c.name}` });
+      remove.onclick = () => {
+        copies = copies.filter((x) => x !== c);
+        redraw();
+        renderLegend();
+      };
+      li.append(swatch, name, area, remove);
+      return li;
+    }),
+  );
+}
+
+map.on('load', () => {
+  map.addSource('countries', { type: 'geojson', data: { type: 'FeatureCollection', features: countries } });
+  map.addLayer({ id: 'countries-hit', type: 'fill', source: 'countries', paint: { 'fill-color': '#000', 'fill-opacity': 0 } });
+  map.addSource('copies', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'copies-fill', type: 'fill', source: 'copies', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.45 } });
+  map.addLayer({ id: 'copies-line', type: 'line', source: 'copies', paint: { 'line-color': ['get', 'color'], 'line-width': 2 } });
+
+  map.on('click', 'countries-hit', (e) => {
+    if (map.queryRenderedFeatures(e.point, { layers: ['copies-fill'] }).length) return;
+    const src = countries[e.features[0].id];
+    const c0 = geoCentroid(src);
+    copies.push({
+      id: nextId,
+      name: src.properties.name,
+      color: COLORS[nextId++ % COLORS.length],
+      orig: src.geometry,
+      c0,
+      c: c0,
+      geometry: moveGeometry(src.geometry, c0, c0),
+      area: areaKm2(src.geometry),
+    });
+    redraw();
+    renderLegend();
+  });
+
+  // Dragging: the copy is always re-derived from its original geometry (no drift),
+  // rotated so its centroid follows the grab→cursor rotation.
+  let drag = null;
+  let pending = null;
+
+  function frame() {
+    if (drag && pending) {
+      const c = rotator(drag.grab, pending)(drag.c);
+      const geometry = moveGeometry(drag.copy.orig, drag.copy.c0, c);
+      if (maxAbsLat(geometry) <= MAX_LAT) {
+        Object.assign(drag.copy, { c, geometry });
+        redraw();
+      }
+    }
+    pending = null;
+  }
+
+  function move(e) {
+    if (!pending) requestAnimationFrame(frame);
+    pending = e.lngLat.wrap().toArray();
+  }
+
+  function end() {
+    drag = null;
+    map.off('mousemove', move).off('touchmove', move);
+    map.getCanvas().style.cursor = '';
+  }
+
+  function start(e) {
+    if (e.points && e.points.length !== 1) return;
+    e.preventDefault(); // stops map panning for this gesture
+    const copy = copies.find((c) => c.id === e.features[0].properties.id);
+    drag = { copy, grab: e.lngLat.wrap().toArray(), c: copy.c };
+    map.getCanvas().style.cursor = 'grabbing';
+    map.on('mousemove', move).on('touchmove', move);
+    map.once('mouseup', end).once('touchend', end);
+  }
+
+  map.on('mousedown', 'copies-fill', start);
+  map.on('touchstart', 'copies-fill', start);
+  map.on('mouseenter', 'copies-fill', () => !drag && (map.getCanvas().style.cursor = 'move'));
+  map.on('mouseleave', 'copies-fill', () => !drag && (map.getCanvas().style.cursor = ''));
+});

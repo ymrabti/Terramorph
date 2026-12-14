@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Terramorph</title>
+  <style>
+    html, body, #map { margin: 0; height: 100%; }
+    body { font: 14px/1.4 system-ui, sans-serif; color: #1d1d1f; background: #f4f4f2; }
+    #panel {
+      position: absolute; top: 12px; left: 12px; z-index: 1; max-width: min(320px, calc(100vw - 24px));
+      background: #fffe; border-radius: 10px; padding: 12px 14px; box-shadow: 0 2px 12px #0002;
+    }
+    h1 { margin: 0 0 4px; font-size: 16px; }
+    p { margin: 0; color: #555; }
+    ul { list-style: none; margin: 8px 0 0; padding: 0; }
+    li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+    .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+    .name { flex: 1; }
+    .area { color: #555; font-variant-numeric: tabular-nums; }
+    button { border: 0; background: none; font-size: 18px; line-height: 1; cursor: pointer; padding: 4px 6px; color: #555; }
+    button:hover, button:focus-visible { color: #000; }
+  </style>
+</head>
+<body>
+  <div id="panel">
+    <h1>Terramorph</h1>
+    <p>Click a country to copy it, then drag the copy. Its true area stays the same.</p>
+    <ul id="legend"></ul>
+  </div>
+  <div id="map"></div>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
