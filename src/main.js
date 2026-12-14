@@ -106,7 +106,8 @@ map.on('load', () => {
 
   function end() {
     drag = null;
-    map.off('mousemove', move).off('touchmove', move);
+    map.off('mousemove', move);
+    map.off('touchmove', move);
     map.getCanvas().style.cursor = '';
   }
 
@@ -116,8 +117,10 @@ map.on('load', () => {
     const copy = copies.find((c) => c.id === e.features[0].properties.id);
     drag = { copy, grab: e.lngLat.wrap().toArray(), c: copy.c };
     map.getCanvas().style.cursor = 'grabbing';
-    map.on('mousemove', move).on('touchmove', move);
-    map.once('mouseup', end).once('touchend', end);
+    map.on('mousemove', move);
+    map.on('touchmove', move);
+    map.once('mouseup', end);
+    map.once('touchend', end);
   }
 
   map.on('mousedown', 'copies-fill', start);
