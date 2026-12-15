@@ -4,8 +4,8 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { feature } from 'topojson-client';
 import { geoCentroid } from 'd3-geo';
 import world from 'world-atlas/countries-50m.json';
-import { rotator, moveGeometry, maxAbsLat, areaKm2 } from './geo.js';
-import { morphGeometry, countryAt, morphWeight } from './morph.js';
+import { rotator, moveGeometry, maxAbsLat, areaKm2, unwrap } from './geo.js';
+import { morphGeometry, countryAt, morphWeight, morphZone } from './morph.js';
 
 // Bundling moves maplibre away from its worker file; point it at the real one.
 setWorkerUrl(workerUrl);
@@ -69,6 +69,35 @@ map.on('load', () => {
   map.addLayer({ id: 'copies-fill', type: 'fill', source: 'copies', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.45 } });
   map.addLayer({ id: 'copies-line', type: 'line', source: 'copies', paint: { 'line-color': ['get', 'color'], 'line-width': 2 } });
 
+  // Drag guides: morph zone on the target, both centroids, and the line between them.
+  map.addSource('guides', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  const kind = (k) => ['==', ['get', 'kind'], k];
+  map.addLayer({ id: 'zone-fill', type: 'fill', source: 'guides', filter: kind('zone'), paint: { 'fill-color': '#1d1d1f', 'fill-opacity': 0.06 } });
+  map.addLayer({ id: 'zone-line', type: 'line', source: 'guides', filter: kind('zone'), paint: { 'line-color': '#1d1d1f', 'line-width': 1, 'line-dasharray': [1, 2] } });
+  map.addLayer({ id: 'link', type: 'line', source: 'guides', filter: kind('link'), paint: { 'line-color': '#1d1d1f', 'line-width': 1 } });
+  map.addLayer({
+    id: 'centroids', type: 'circle', source: 'guides', filter: ['==', ['geometry-type'], 'Point'],
+    paint: { 'circle-radius': 4, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 },
+  });
+
+  function showGuides(copy, B, t) {
+    const f = (kind, geometry, color = '#1d1d1f') => ({ type: 'Feature', properties: { kind, color }, geometry });
+    const features = [f('copy', { type: 'Point', coordinates: copy.c }, copy.color)];
+    if (B) {
+      const { center, zone } = morphZone(B);
+      features.unshift(f('zone', zone));
+      features.push(f('target', { type: 'Point', coordinates: center }));
+      if (t > 0) features.push(f('link', { type: 'LineString', coordinates: unwrap([copy.c, center], copy.c[0]) }));
+    }
+    map.getSource('guides').setData({ type: 'FeatureCollection', features });
+    map.setFilter('target-line', ['==', ['id'], B ? B.id : -1]);
+  }
+
+  function clearGuides() {
+    map.getSource('guides').setData({ type: 'FeatureCollection', features: [] });
+    map.setFilter('target-line', ['==', ['id'], -1]);
+  }
+
   map.on('click', 'countries-hit', (e) => {
     if (map.queryRenderedFeatures(e.point, { layers: ['copies-fill'] }).length) return;
     const src = countries[e.features[0].id];
@@ -104,7 +133,7 @@ map.on('load', () => {
         : moveGeometry(copy.orig, copy.c0, c);
       if (maxAbsLat(geometry) <= MAX_LAT) {
         Object.assign(copy, { c, geometry });
-        map.setFilter('target-line', ['==', ['id'], t > 0 ? B.id : -1]);
+        showGuides(copy, B, t);
         redraw();
       }
     }
@@ -118,7 +147,7 @@ map.on('load', () => {
 
   function end() {
     drag = null;
-    map.setFilter('target-line', ['==', ['id'], -1]);
+    clearGuides();
     map.off('mousemove', move);
     map.off('touchmove', move);
     map.getCanvas().style.cursor = '';

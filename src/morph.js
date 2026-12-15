@@ -1,7 +1,7 @@
 // Area-locked morphing of country A toward country B.
 // Works in a Lambert azimuthal equal-area plane (unit sphere) centred on each shape:
 // planar area == true spherical area (steradians), so area-locking is one exact scale.
-import { geoAzimuthalEqualArea, geoArea, geoBounds, geoCentroid, geoContains, geoDistance } from 'd3-geo';
+import { geoAzimuthalEqualArea, geoArea, geoBounds, geoCentroid, geoCircle, geoContains, geoDistance } from 'd3-geo';
 import { unwrap } from './geo.js';
 
 const N = 256; // samples per morph ring
@@ -96,11 +96,23 @@ export const countryAt = (countries, c, excludeId) =>
   countries.find((f) => f.id !== excludeId && inBounds(f, c) && geoContains(f, c));
 
 const radii = new Map();
-// Morph weight: 0 at B's edge (equivalent-circle radius), 1 when centroids coincide.
-export function morphWeight(B, c) {
+// Morph zone radius (radians): B's equivalent-circle radius, sqrt(area / π).
+function radius(B) {
   if (!radii.has(B.id)) radii.set(B.id, Math.sqrt(geoArea(B) / Math.PI));
-  const x = Math.min(Math.max(1 - geoDistance(c, geoCentroidCached(B)) / radii.get(B.id), 0), 1);
+  return radii.get(B.id);
+}
+
+// Morph weight: 0 at the zone edge, 1 when centroids coincide.
+export function morphWeight(B, c) {
+  const x = Math.min(Math.max(1 - geoDistance(c, geoCentroidCached(B)) / radius(B), 0), 1);
   return x * x * (3 - 2 * x);
+}
+
+// B's centroid and the geodesic circle where morphing starts (exactly what morphWeight uses).
+export function morphZone(B) {
+  const center = geoCentroidCached(B);
+  const circle = geoCircle().center(center).radius((radius(B) * 180) / Math.PI).precision(2)();
+  return { center, zone: { type: 'Polygon', coordinates: circle.coordinates.map((r) => unwrap(r, center[0])) } };
 }
 
 const centroids = new Map();
