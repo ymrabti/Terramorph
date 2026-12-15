@@ -21,6 +21,22 @@
     .area { color: #555; font-variant-numeric: tabular-nums; }
     button { border: 0; background: none; font-size: 18px; line-height: 1; cursor: pointer; padding: 4px 6px; color: #555; }
     button:hover, button:focus-visible { color: #000; }
+    .name-btn { all: unset; flex: 1; cursor: pointer; }
+    .name-btn:focus-visible { outline: 2px solid #2e86ab; outline-offset: 2px; }
+    li.selected .name-btn { font-weight: 600; }
+    .copy-label {
+      pointer-events: none; white-space: nowrap; font: 600 12px/1 system-ui, sans-serif; color: #1d1d1f;
+      text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
+    }
+    #compare {
+      position: absolute; bottom: 28px; left: 12px; z-index: 1; width: min(320px, calc(100vw - 24px)); box-sizing: border-box;
+      background: #fffe; border-radius: 10px; padding: 12px 14px; box-shadow: 0 2px 12px #0002;
+    }
+    #compare[hidden] { display: none; }
+    .row { display: flex; align-items: center; gap: 8px; }
+    .bar { height: 6px; background: #0001; border-radius: 3px; margin: 4px 0 10px; overflow: hidden; }
+    .bar i { display: block; height: 100%; border-radius: 3px; }
+    #cmp-ratio { color: #1d1d1f; font-weight: 600; }
   </style>
 </head>
 <body>
@@ -28,6 +44,13 @@
     <h1>Terramorph</h1>
     <p>Click a country to copy it, then drag the copy. Its true area stays the same.</p>
     <ul id="legend"></ul>
+  </div>
+  <div id="compare" hidden aria-live="polite">
+    <div class="row"><span class="swatch" id="cmp-a-sw"></span><span class="name" id="cmp-a-name"></span><span class="area" id="cmp-a-area"></span></div>
+    <div class="bar"><i id="cmp-a-bar"></i></div>
+    <div class="row"><span class="swatch" id="cmp-b-sw" style="background:#888"></span><span class="name" id="cmp-b-name"></span><span class="area" id="cmp-b-area"></span></div>
+    <div class="bar"><i id="cmp-b-bar" style="background:#888"></i></div>
+    <p id="cmp-ratio"></p>
   </div>
   <div id="map"></div>
   <script type="module" src="/src/main.js"></script>

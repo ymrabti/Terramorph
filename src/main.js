@@ -1,4 +1,4 @@
-import { Map, setWorkerUrl } from 'maplibre-gl';
+import { Map, Marker, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { feature } from 'topojson-client';
@@ -26,6 +26,39 @@ const map = new Map({
 
 let copies = [];
 let nextId = 0;
+let selected = null; // copy compared against the hovered country
+let hovered = null; // country under the pointer
+
+const fmt = (km2) => `${Math.round(km2).toLocaleString()} km²`;
+const areas = new globalThis.Map(); // `Map` is maplibre's here
+const countryArea = (f) => areas.get(f.id) ?? areas.set(f.id, areaKm2(f.geometry)).get(f.id);
+
+const $ = (id) => document.getElementById(id);
+function renderCompare() {
+  const panel = $('compare');
+  panel.hidden = !(selected && hovered);
+  if (panel.hidden) return;
+  const a = selected.area;
+  const b = countryArea(hovered);
+  const max = Math.max(a, b);
+  $('cmp-a-sw').style.background = $('cmp-a-bar').style.background = selected.color;
+  $('cmp-a-name').textContent = selected.name;
+  $('cmp-a-area').textContent = fmt(a);
+  $('cmp-a-bar').style.width = `${(a / max) * 100}%`;
+  $('cmp-b-name').textContent = hovered.properties.name;
+  $('cmp-b-area').textContent = fmt(b);
+  $('cmp-b-bar').style.width = `${(b / max) * 100}%`;
+  const [big, small, r] = a >= b ? [selected.name, hovered.properties.name, a / b] : [hovered.properties.name, selected.name, b / a];
+  $('cmp-ratio').textContent = hovered.id === selected.cid ? 'Same country'
+    : r < 1.05 ? `${big} and ${small} are about the same size`
+    : `${big} is ${r < 10 ? r.toFixed(1) : Math.round(r)}× the size of ${small}`;
+}
+
+function select(copy) {
+  selected = copy;
+  renderLegend();
+  renderCompare();
+}
 
 function redraw() {
   map.getSource('copies').setData({
@@ -41,7 +74,10 @@ function renderLegend() {
       const li = document.createElement('li');
       const swatch = Object.assign(document.createElement('span'), { className: 'swatch' });
       swatch.style.background = c.color;
-      const name = Object.assign(document.createElement('span'), { className: 'name', textContent: c.name });
+      li.classList.toggle('selected', c === selected);
+      const name = Object.assign(document.createElement('button'), { className: 'name-btn', textContent: c.name });
+      name.setAttribute('aria-pressed', c === selected);
+      name.onclick = () => select(c);
       const area = Object.assign(document.createElement('span'), {
         className: 'area',
         textContent: `${Math.round(c.area).toLocaleString()} km²`,
@@ -49,8 +85,9 @@ function renderLegend() {
       const remove = Object.assign(document.createElement('button'), { textContent: '×', ariaLabel: `Remove ${c.name}` });
       remove.onclick = () => {
         copies = copies.filter((x) => x !== c);
+        c.label.remove();
         redraw();
-        renderLegend();
+        select(selected === c ? copies.at(-1) ?? null : selected);
       };
       li.append(swatch, name, area, remove);
       return li;
@@ -102,7 +139,10 @@ map.on('load', () => {
     if (map.queryRenderedFeatures(e.point, { layers: ['copies-fill'] }).length) return;
     const src = countries[e.features[0].id];
     const c0 = geoCentroid(src);
-    copies.push({
+    const label = new Marker({ element: Object.assign(document.createElement('div'), { className: 'copy-label', textContent: src.properties.name }), offset: [0, -14] })
+      .setLngLat(c0)
+      .addTo(map);
+    const copy = {
       id: nextId,
       cid: src.id,
       name: src.properties.name,
@@ -111,10 +151,12 @@ map.on('load', () => {
       c0,
       c: c0,
       geometry: moveGeometry(src.geometry, c0, c0),
-      area: areaKm2(src.geometry),
-    });
+      area: countryArea(src),
+      label,
+    };
+    copies.push(copy);
     redraw();
-    renderLegend();
+    select(copy);
   });
 
   // Dragging: the copy is always re-derived from its original geometry (no drift),
@@ -133,6 +175,7 @@ map.on('load', () => {
         : moveGeometry(copy.orig, copy.c0, c);
       if (maxAbsLat(geometry) <= MAX_LAT) {
         Object.assign(copy, { c, geometry });
+        copy.label.setLngLat(c);
         showGuides(copy, B, t);
         redraw();
       }
@@ -158,12 +201,29 @@ map.on('load', () => {
     e.preventDefault(); // stops map panning for this gesture
     const copy = copies.find((c) => c.id === e.features[0].properties.id);
     drag = { copy, grab: e.lngLat.wrap().toArray(), c: copy.c };
+    if (copy !== selected) select(copy);
     map.getCanvas().style.cursor = 'grabbing';
     map.on('mousemove', move);
     map.on('touchmove', move);
     map.once('mouseup', end);
     map.once('touchend', end);
   }
+
+  // Hovered country (under the pointer, even beneath a copy) for the comparison panel.
+  function hover(e) {
+    const f = map.queryRenderedFeatures(e.point, { layers: ['countries-hit'] })[0];
+    const next = f ? countries[f.id] : null;
+    if (next !== hovered) {
+      hovered = next;
+      renderCompare();
+    }
+  }
+  map.on('mousemove', hover);
+  map.on('touchmove', hover);
+  map.getCanvas().addEventListener('mouseleave', () => {
+    hovered = null;
+    renderCompare();
+  });
 
   map.on('mousedown', 'copies-fill', start);
   map.on('touchstart', 'copies-fill', start);
