@@ -1,0 +1,153 @@
+<title>Terramorph Identity</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+  /* Layout: one narrow column of specimen plates, each a labelled sheet like a map legend. */
+  :root {
+    --ink: #1d1d1f; --paper: #f4f4f2; --muted: #5b5b57; --rule: #1d1d1f22; --plate: #ffffff;
+    --terra: #e4572e; --sea: #2e86ab;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --ink: #ecece8; --paper: #161617; --muted: #a3a39e; --rule: #ecece822; --plate: #202022; color-scheme: dark } }
+  :root[data-theme="dark"] { --ink: #ecece8; --paper: #161617; --muted: #a3a39e; --rule: #ecece822; --plate: #202022; color-scheme: dark }
+  body {
+    background: var(--paper); color: var(--ink); font: 15px/1.55 var(--sans);
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  main { max-width: 760px; margin: 0 auto; padding-block: 48px 72px; display: grid; gap: 48px; }
+  header { display: grid; gap: 12px; }
+  .lockup { display: flex; align-items: center; gap: 14px; font-size: clamp(34px, 7vw, 56px); font-weight: 600; letter-spacing: -0.03em; line-height: 1; }
+  .lockup svg { width: 1.6em; height: 1.6em; flex: none; }
+  header p { margin: 0; max-width: 58ch; color: var(--muted); }
+  section { display: grid; gap: 16px; }
+  h2 { margin: 0; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); border-bottom: 1px solid var(--rule); padding-bottom: 8px; }
+  h3 { margin: 0; font-size: 15px; font-weight: 600; }
+  p { margin: 0; max-width: 62ch; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+  .tile { background: var(--plate); border: 1px solid var(--rule); border-radius: 8px; padding: 20px; display: grid; gap: 10px; place-items: center; min-width: 0; }
+  .tile.dark { background: #1d1d1f; color: #f4f4f2; border-color: #1d1d1f; }
+  .tile.dark .ring { stroke: #f4f4f2; }
+  .tile small { color: var(--muted); font-size: 12px; justify-self: start; }
+  .tile.dark small { color: #a3a39e; }
+  .tile .lockup { font-size: 28px; }
+  .ring { stroke: var(--ink); }
+  .blob { fill: var(--terra); fill-opacity: 0.9; }
+  .big { width: min(220px, 100%); aspect-ratio: 1; }
+  .proof { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; font: 13px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
+  .proof dt { color: var(--muted); }
+  .proof dd { margin: 0; }
+  .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .sw { border: 1px solid var(--rule); border-radius: 8px; overflow: hidden; background: var(--plate); }
+  .sw i { display: block; height: 64px; }
+  .sw div { padding: 8px 10px; display: grid; gap: 2px; font-size: 13px; }
+  .sw code { font: 12px var(--mono); color: var(--muted); user-select: all; }
+  .type-row { display: grid; grid-template-columns: 110px 1fr; gap: 12px; align-items: baseline; border-bottom: 1px solid var(--rule); padding-bottom: 10px; }
+  .type-row span:first-child { font: 12px var(--mono); color: var(--muted); }
+  ul { margin: 0; padding-left: 18px; display: grid; gap: 6px; max-width: 62ch; }
+  @media (max-width: 480px) { .type-row { grid-template-columns: 1fr; gap: 2px; } }
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="blob-d" d="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z"/>
+    <g id="mark-static">
+      <circle class="ring" cx="32" cy="32" r="20" fill="none" stroke-width="1.5" stroke-dasharray="3 3"/>
+      <use href="#blob-d" class="blob"/>
+    </g>
+  </defs>
+</svg>
+
+<main>
+  <header>
+    <div class="lockup">
+      <svg viewBox="0 0 64 64" aria-hidden="true">
+        <circle class="ring" cx="32" cy="32" r="20" fill="none" stroke-width="1.5" stroke-dasharray="3 3"/>
+        <path class="blob morph" d="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z">
+          <animate attributeName="d" dur="4s" repeatCount="indefinite" keyTimes="0;0.5;1" calcMode="spline" keySplines=".65 0 .35 1;.65 0 .35 1"
+            values="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z;M32.00 12.00C37.30 12.00 42.39 14.11 46.14 17.86C49.89 21.61 52.00 26.70 52.00 32.00C52.00 37.30 49.89 42.39 46.14 46.14C42.39 49.89 37.30 52.00 32.00 52.00C26.70 52.00 21.61 49.89 17.86 46.14C14.11 42.39 12.00 37.30 12.00 32.00C12.00 26.70 14.11 21.61 17.86 17.86C21.61 14.11 26.70 12.00 32.00 12.00Z;M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z"/>
+        </path>
+      </svg>
+      terramorph
+    </div>
+    <p>Terramorph lets you drag a country across the map and see its true size, free of Mercator stretch. The identity says the same thing in one shape: a piece of land and a circle that hold exactly the same area.</p>
+  </header>
+
+  <section>
+    <h2>The mark</h2>
+    <p>The orange shape is a made-up coastline. The dashed ring is a circle with the same area. In motion, the land morphs into the circle and back, like a copy settling into its target in the app.</p>
+    <dl class="proof">
+      <dt>Land shape</dt><dd>1,256.6 units² (8 cubic curves)</dd>
+      <dt>Circle r = 20</dt><dd>1,256.6 units² (π × 20²)</dd>
+      <dt>Grid</dt><dd>64 × 64, centred on (32, 32)</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Lockups</h2>
+    <div class="grid">
+      <div class="tile">
+        <div class="lockup"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark-static"/></svg>terramorph</div>
+        <small>Horizontal, on paper</small>
+      </div>
+      <div class="tile dark">
+        <div class="lockup"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#mark-static"/></svg>terramorph</div>
+        <small>Horizontal, on ink</small>
+      </div>
+      <div class="tile">
+        <svg class="big" viewBox="0 0 64 64" aria-hidden="true"><use href="#mark-static"/></svg>
+        <small>Mark only (favicon, avatar)</small>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Motion</h2>
+    <div class="grid">
+      <div class="tile"><h3>Loop</h3><p>4 s, blob → circle → blob, ease-in-out (.65, 0, .35, 1). Used in the app's panel header.</p></div>
+      <div class="tile"><h3>Splash</h3><p>One 1.4 s morph at 120 px while the map loads, then a 0.5 s fade out.</p></div>
+      <div class="tile"><h3>Reduced motion</h3><p>No splash and no loop. The static land shape is shown instead.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Palette</h2>
+    <div class="swatches">
+      <div class="sw"><i style="background:#e4572e"></i><div><strong>Terra</strong><code>#e4572e</code>Primary, the mark</div></div>
+      <div class="sw"><i style="background:#2e86ab"></i><div><strong>Sea</strong><code>#2e86ab</code>Secondary, focus rings</div></div>
+      <div class="sw"><i style="background:#1d1d1f"></i><div><strong>Ink</strong><code>#1d1d1f</code>Text, map guides</div></div>
+      <div class="sw"><i style="background:#f4f4f2"></i><div><strong>Paper</strong><code>#f4f4f2</code>Background</div></div>
+      <div class="sw"><i style="background:#555555"></i><div><strong>Muted</strong><code>#555555</code>Secondary text</div></div>
+    </div>
+    <h3>Copy colours</h3>
+    <p>Each country copy dragged on the map takes the next colour in this order.</p>
+    <div class="swatches">
+      <div class="sw"><i style="background:#e4572e"></i><div><code>#e4572e</code></div></div>
+      <div class="sw"><i style="background:#2e86ab"></i><div><code>#2e86ab</code></div></div>
+      <div class="sw"><i style="background:#7a9e2e"></i><div><code>#7a9e2e</code></div></div>
+      <div class="sw"><i style="background:#a23b72"></i><div><code>#a23b72</code></div></div>
+      <div class="sw"><i style="background:#f1a208"></i><div><code>#f1a208</code></div></div>
+      <div class="sw"><i style="background:#3b3b98"></i><div><code>#3b3b98</code></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Type</h2>
+    <p>The system UI font, so the app loads no web fonts and matches each platform.</p>
+    <div class="type-row"><span>Wordmark 600</span><span style="font-size:28px;font-weight:600;letter-spacing:-0.02em">terramorph</span></div>
+    <div class="type-row"><span>Heading 600</span><span style="font-size:16px;font-weight:600">Morocco is 1.4× the size of Spain</span></div>
+    <div class="type-row"><span>Body 400</span><span>Click a country to copy it, then drag the copy.</span></div>
+    <div class="type-row"><span>Figures</span><span style="font-variant-numeric:tabular-nums">710,850 km²</span></div>
+  </section>
+
+  <section>
+    <h2>Usage</h2>
+    <ul>
+      <li>Keep clear space equal to the dashed ring's radius around the mark. Smallest size: 16 px (favicon).</li>
+      <li>Write the wordmark in lowercase. Use "Terramorph" with a capital only in running text.</li>
+      <li>Don't fill the ring, and don't recolour the land shape outside the palette.</li>
+    </ul>
+  </section>
+</main>
+<script>
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('animate').forEach((a) => a.remove());
+</script>

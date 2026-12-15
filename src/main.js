@@ -104,7 +104,13 @@ const MOROCCO_SOUTH_BOX = {
   coordinates: [[[-17.8, 20.3], [-8.3, 20.3], [-8.3, 28.2], [-17.8, 28.2], [-17.8, 20.3]]],
 };
 
+// Reduced motion: freeze the logo morph (CSS can't stop SMIL).
+if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('animate').forEach((a) => a.remove());
+
 map.on('load', () => {
+  const splash = $('splash');
+  splash.classList.add('done');
+  splash.addEventListener('transitionend', () => splash.remove(), { once: true });
   if (map.getLayer('boundary_disputed')) {
     map.setFilter('boundary_disputed', [
       'all',

@@ -4,28 +4,41 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Terramorph</title>
-  <link rel="icon" href="data:,">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <meta name="theme-color" content="#f4f4f2">
   <style>
+    :root {
+      --ink: #1d1d1f; --paper: #f4f4f2; --muted: #555;
+      --terra: #e4572e; --sea: #2e86ab;
+    }
     html, body, #map { margin: 0; height: 100%; }
-    body { font: 14px/1.4 system-ui, sans-serif; color: #1d1d1f; background: #f4f4f2; }
+    body { font: 14px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
     #panel {
       position: absolute; top: 12px; left: 12px; z-index: 1; max-width: min(320px, calc(100vw - 24px));
       background: #fffe; border-radius: 10px; padding: 12px 14px; box-shadow: 0 2px 12px #0002;
     }
-    h1 { margin: 0 0 4px; font-size: 16px; }
-    p { margin: 0; color: #555; }
+    h1 { margin: 0 0 6px; display: flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 600; letter-spacing: -0.02em; }
+    .mark { width: 28px; height: 28px; margin: -4px 0 -4px -4px; }
+    #splash {
+      position: fixed; inset: 0; z-index: 10; display: grid; place-content: center; justify-items: center; gap: 8px;
+      background: var(--paper); font-size: 32px; font-weight: 600; letter-spacing: -0.02em; transition: opacity .5s ease;
+    }
+    #splash .mark { width: 120px; height: 120px; margin: 0; }
+    #splash.done { opacity: 0; pointer-events: none; }
+    @media (prefers-reduced-motion: reduce) { #splash { display: none; } }
+    p { margin: 0; color: var(--muted); }
     ul { list-style: none; margin: 8px 0 0; padding: 0; }
     li { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
     .swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
     .name { flex: 1; }
-    .area { color: #555; font-variant-numeric: tabular-nums; }
-    button { border: 0; background: none; font-size: 18px; line-height: 1; cursor: pointer; padding: 4px 6px; color: #555; }
-    button:hover, button:focus-visible { color: #000; }
+    .area { color: var(--muted); font-variant-numeric: tabular-nums; }
+    button { border: 0; background: none; font-size: 18px; line-height: 1; cursor: pointer; padding: 4px 6px; color: var(--muted); }
+    button:hover, button:focus-visible { color: var(--ink); }
     .name-btn { all: unset; flex: 1; cursor: pointer; }
-    .name-btn:focus-visible { outline: 2px solid #2e86ab; outline-offset: 2px; }
+    .name-btn:focus-visible { outline: 2px solid var(--sea); outline-offset: 2px; }
     li.selected .name-btn { font-weight: 600; }
     .copy-label {
-      pointer-events: none; white-space: nowrap; font: 600 12px/1 system-ui, sans-serif; color: #1d1d1f;
+      pointer-events: none; white-space: nowrap; font: 600 12px/1 system-ui, sans-serif; color: var(--ink);
       text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 3px #fff;
     }
     #compare {
@@ -36,12 +49,13 @@
     .row { display: flex; align-items: center; gap: 8px; }
     .bar { height: 6px; background: #0001; border-radius: 3px; margin: 4px 0 10px; overflow: hidden; }
     .bar i { display: block; height: 100%; border-radius: 3px; }
-    #cmp-ratio { color: #1d1d1f; font-weight: 600; }
+    #cmp-ratio { color: var(--ink); font-weight: 600; }
   </style>
 </head>
 <body>
+  <div id="splash"><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/><path fill="var(--terra)" fill-opacity="0.9" d="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z"><animate attributeName="d" dur="1.4s" begin="0.2s" fill="freeze" values="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z;M32.00 12.00C37.30 12.00 42.39 14.11 46.14 17.86C49.89 21.61 52.00 26.70 52.00 32.00C52.00 37.30 49.89 42.39 46.14 46.14C42.39 49.89 37.30 52.00 32.00 52.00C26.70 52.00 21.61 49.89 17.86 46.14C14.11 42.39 12.00 37.30 12.00 32.00C12.00 26.70 14.11 21.61 17.86 17.86C21.61 14.11 26.70 12.00 32.00 12.00Z;M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z" keyTimes="0;0.5;1" calcMode="spline" keySplines=".65 0 .35 1;.65 0 .35 1"/></path></svg>terramorph</div>
   <div id="panel">
-    <h1>Terramorph</h1>
+    <h1><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/><path fill="var(--terra)" fill-opacity="0.9" d="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z"><animate attributeName="d" dur="4s" repeatCount="indefinite" values="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z;M32.00 12.00C37.30 12.00 42.39 14.11 46.14 17.86C49.89 21.61 52.00 26.70 52.00 32.00C52.00 37.30 49.89 42.39 46.14 46.14C42.39 49.89 37.30 52.00 32.00 52.00C26.70 52.00 21.61 49.89 17.86 46.14C14.11 42.39 12.00 37.30 12.00 32.00C12.00 26.70 14.11 21.61 17.86 17.86C21.61 14.11 26.70 12.00 32.00 12.00Z;M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z" keyTimes="0;0.5;1" calcMode="spline" keySplines=".65 0 .35 1;.65 0 .35 1"/></path></svg>terramorph</h1>
     <p>Click a country to copy it, then drag the copy. Its true area stays the same.</p>
     <ul id="legend"></ul>
   </div>
