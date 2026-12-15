@@ -93,15 +93,23 @@ function renderLegend() {
   );
 }
 
-// Basemap draws a dashed disputed line at ~27.7°N across Morocco; drop just that one.
-const MOROCCO_LINE_BOX = {
+// Basemap (OpenMapTiles/OSM) draws two disputed lines inside Morocco: the defence wall
+// (berm) and the ~27.7°N line. Drop them by name, plus any unnamed disputed segment
+// (low zooms) lying inside the southern provinces box.
+const MOROCCO_DISPUTED_NAMES = ['Murdesécuritémarocainالجدارالأمنيالمغربي', 'الصحراءالغربية-المغرب'];
+const MOROCCO_SOUTH_BOX = {
   type: 'Polygon',
-  coordinates: [[[-14, 27.3], [-8.4, 27.3], [-8.4, 28.1], [-14, 28.1], [-14, 27.3]]],
+  coordinates: [[[-17.8, 20.3], [-8.3, 20.3], [-8.3, 28.2], [-17.8, 28.2], [-17.8, 20.3]]],
 };
 
 map.on('load', () => {
   if (map.getLayer('boundary_disputed')) {
-    map.setFilter('boundary_disputed', ['all', map.getFilter('boundary_disputed'), ['!', ['within', MOROCCO_LINE_BOX]]]);
+    map.setFilter('boundary_disputed', [
+      'all',
+      map.getFilter('boundary_disputed'),
+      ['!', ['in', ['coalesce', ['get', 'disputed_name'], ''], ['literal', MOROCCO_DISPUTED_NAMES]]],
+      ['!', ['within', MOROCCO_SOUTH_BOX]],
+    ]);
   }
   map.addSource('countries', { type: 'geojson', data: { type: 'FeatureCollection', features: countries } });
   map.addLayer({ id: 'countries-hit', type: 'fill', source: 'countries', paint: { 'fill-color': '#000', 'fill-opacity': 0 } });
