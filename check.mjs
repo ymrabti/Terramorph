@@ -1,13 +1,13 @@
 // Self-check: rotation preserves area and unwrapping never leaves a >180° jump.
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { feature } from 'topojson-client';
+import { loadCountries } from './src/countries.js';
 import { geoArea, geoCentroid } from 'd3-geo';
 import { moveGeometry, maxAbsLat } from './src/geo.js';
 import { morphGeometry, countryAt, morphWeight } from './src/morph.js';
 
 const world = JSON.parse(readFileSync(new URL('./node_modules/world-atlas/countries-50m.json', import.meta.url)));
-const countries = feature(world, world.objects.countries).features.map((f, i) => ({ ...f, id: i }));
+const countries = loadCountries(world);
 const targets = [[0, 0], [170, 30], [-179, -40], [-60, 10], [100, 55]];
 
 let runs = 0;
@@ -48,5 +48,13 @@ assert.ok(Math.abs(morphWeight(brazil, geoCentroid(brazil)) - 1) < 1e-9);
 assert.equal(morphWeight(brazil, [10, 50]), 0);
 assert.equal(countryAt(countries, [-50, -10])?.properties.name, 'Brazil');
 assert.equal(countryAt(countries, [-50, -10], brazil.id), undefined);
+
+// Morocco includes Western Sahara as one shape.
+const morocco = byName('Morocco');
+assert.equal(byName('W. Sahara'), undefined);
+assert.equal(countryAt(countries, [-13, 24])?.properties.name, 'Morocco'); // inland, south of 27.7°N
+const moroccoKm2 = geoArea(morocco) * 6371.0088 ** 2;
+assert.ok(moroccoKm2 > 650000 && moroccoKm2 < 730000, `Morocco area ${Math.round(moroccoKm2)} km²`);
+console.log(`Morocco: ${Math.round(moroccoKm2).toLocaleString()} km²`);
 
 console.log(`ok: ${runs} checks`);

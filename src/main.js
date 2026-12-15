@@ -1,10 +1,10 @@
 import { Map, Marker, setWorkerUrl } from 'maplibre-gl';
 import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { feature } from 'topojson-client';
 import { geoCentroid } from 'd3-geo';
 import world from 'world-atlas/countries-50m.json';
 import { rotator, moveGeometry, maxAbsLat, areaKm2, unwrap } from './geo.js';
+import { loadCountries } from './countries.js';
 import { morphGeometry, countryAt, morphWeight, morphZone } from './morph.js';
 
 // Bundling moves maplibre away from its worker file; point it at the real one.
@@ -13,9 +13,7 @@ setWorkerUrl(workerUrl);
 const MAX_LAT = 84; // Web Mercator ends at ~85.05°
 const COLORS = ['#e4572e', '#2e86ab', '#7a9e2e', '#a23b72', '#f1a208', '#3b3b98'];
 
-const countries = feature(world, world.objects.countries)
-  .features.filter((f) => f.properties.name !== 'Antarctica')
-  .map((f, i) => ({ ...f, id: i }));
+const countries = loadCountries(world);
 
 const map = new Map({
   container: 'map',
@@ -95,7 +93,16 @@ function renderLegend() {
   );
 }
 
+// Basemap draws a dashed disputed line at ~27.7°N across Morocco; drop just that one.
+const MOROCCO_LINE_BOX = {
+  type: 'Polygon',
+  coordinates: [[[-14, 27.3], [-8.4, 27.3], [-8.4, 28.1], [-14, 28.1], [-14, 27.3]]],
+};
+
 map.on('load', () => {
+  if (map.getLayer('boundary_disputed')) {
+    map.setFilter('boundary_disputed', ['all', map.getFilter('boundary_disputed'), ['!', ['within', MOROCCO_LINE_BOX]]]);
+  }
   map.addSource('countries', { type: 'geojson', data: { type: 'FeatureCollection', features: countries } });
   map.addLayer({ id: 'countries-hit', type: 'fill', source: 'countries', paint: { 'fill-color': '#000', 'fill-opacity': 0 } });
   map.addLayer({
