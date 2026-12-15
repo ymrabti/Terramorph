@@ -5,6 +5,7 @@ import { feature } from 'topojson-client';
 import { geoCentroid } from 'd3-geo';
 import world from 'world-atlas/countries-50m.json';
 import { rotator, moveGeometry, maxAbsLat, areaKm2 } from './geo.js';
+import { morphGeometry, countryAt, morphWeight } from './morph.js';
 
 // Bundling moves maplibre away from its worker file; point it at the real one.
 setWorkerUrl(workerUrl);
@@ -60,6 +61,10 @@ function renderLegend() {
 map.on('load', () => {
   map.addSource('countries', { type: 'geojson', data: { type: 'FeatureCollection', features: countries } });
   map.addLayer({ id: 'countries-hit', type: 'fill', source: 'countries', paint: { 'fill-color': '#000', 'fill-opacity': 0 } });
+  map.addLayer({
+    id: 'target-line', type: 'line', source: 'countries', filter: ['==', ['id'], -1],
+    paint: { 'line-color': '#1d1d1f', 'line-width': 1.5, 'line-dasharray': [2, 2] },
+  });
   map.addSource('copies', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'copies-fill', type: 'fill', source: 'copies', paint: { 'fill-color': ['get', 'color'], 'fill-opacity': 0.45 } });
   map.addLayer({ id: 'copies-line', type: 'line', source: 'copies', paint: { 'line-color': ['get', 'color'], 'line-width': 2 } });
@@ -70,6 +75,7 @@ map.on('load', () => {
     const c0 = geoCentroid(src);
     copies.push({
       id: nextId,
+      cid: src.id,
       name: src.properties.name,
       color: COLORS[nextId++ % COLORS.length],
       orig: src.geometry,
@@ -89,10 +95,16 @@ map.on('load', () => {
 
   function frame() {
     if (drag && pending) {
+      const { copy } = drag;
       const c = rotator(drag.grab, pending)(drag.c);
-      const geometry = moveGeometry(drag.copy.orig, drag.copy.c0, c);
+      const B = countryAt(countries, c, copy.cid);
+      const t = B ? morphWeight(B, c) : 0;
+      const geometry = t > 0
+        ? morphGeometry(countries[copy.cid], B, t, c)
+        : moveGeometry(copy.orig, copy.c0, c);
       if (maxAbsLat(geometry) <= MAX_LAT) {
-        Object.assign(drag.copy, { c, geometry });
+        Object.assign(copy, { c, geometry });
+        map.setFilter('target-line', ['==', ['id'], t > 0 ? B.id : -1]);
         redraw();
       }
     }
@@ -106,6 +118,7 @@ map.on('load', () => {
 
   function end() {
     drag = null;
+    map.setFilter('target-line', ['==', ['id'], -1]);
     map.off('mousemove', move);
     map.off('touchmove', move);
     map.getCanvas().style.cursor = '';

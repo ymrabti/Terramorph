@@ -13,7 +13,7 @@ const polygons = (g) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates)
 
 // Keep each vertex within 180° of the previous one (first vertex: of refLon),
 // so shapes crossing the antimeridian don't draw a stripe across the world.
-function unwrap(ring, refLon) {
+export function unwrap(ring, refLon) {
   let prev = refLon;
   return ring.map(([lon, lat]) => {
     lon += 360 * Math.round((prev - lon) / 360);
