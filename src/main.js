@@ -11,6 +11,7 @@ import { morphGeometry, countryAt, morphWeight, morphZone } from './morph.js';
 setWorkerUrl(workerUrl);
 
 const MAX_LAT = 84; // Web Mercator ends at ~85.05°
+const SNAP_PX = 14; // centroids closer than this on screen snap together
 const COLORS = ['#e4572e', '#2e86ab', '#7a9e2e', '#a23b72', '#f1a208', '#3b3b98'];
 
 const countries = loadCountries(world);
@@ -129,7 +130,7 @@ map.on('load', () => {
   map.addLayer({ id: 'link', type: 'line', source: 'guides', filter: kind('link'), paint: { 'line-color': '#1d1d1f', 'line-width': 1 } });
   map.addLayer({
     id: 'centroids', type: 'circle', source: 'guides', filter: ['==', ['geometry-type'], 'Point'],
-    paint: { 'circle-radius': 4, 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 },
+    paint: { 'circle-radius': ['case', ['==', ['get', 'snapped'], true], 7, 4], 'circle-color': ['get', 'color'], 'circle-stroke-color': '#fff', 'circle-stroke-width': 1.5 },
   });
 
   function showGuides(copy, B, t) {
@@ -138,7 +139,7 @@ map.on('load', () => {
     if (B) {
       const { center, zone } = morphZone(B);
       features.unshift(f('zone', zone));
-      features.push(f('target', { type: 'Point', coordinates: center }));
+      features.push({ ...f('target', { type: 'Point', coordinates: center }), properties: { kind: 'target', color: '#1d1d1f', snapped: t > 0.999 } });
       if (t > 0) features.push(f('link', { type: 'LineString', coordinates: unwrap([copy.c, center], copy.c[0]) }));
     }
     map.getSource('guides').setData({ type: 'FeatureCollection', features });
@@ -182,8 +183,13 @@ map.on('load', () => {
   function frame() {
     if (drag && pending) {
       const { copy } = drag;
-      const c = rotator(drag.grab, pending)(drag.c);
+      let c = rotator(drag.grab, pending)(drag.c);
       const B = countryAt(countries, c, copy.cid);
+      if (B) {
+        // Snap onto B's centroid when within SNAP_PX on screen (zoom-independent feel).
+        const { center } = morphZone(B);
+        if (map.project(c).dist(map.project(center)) < SNAP_PX) c = center;
+      }
       const t = B ? morphWeight(B, c) : 0;
       const geometry = t > 0
         ? morphGeometry(countries[copy.cid], B, t, c)
