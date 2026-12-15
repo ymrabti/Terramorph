@@ -12,6 +12,7 @@ setWorkerUrl(workerUrl);
 
 const MAX_LAT = 84; // Web Mercator ends at ~85.05°
 const SNAP_PX = 14; // centroids closer than this on screen snap together
+const SIMILAR = 0.05; // while dragging, highlight countries within ±5% of the copy's area
 const COLORS = ['#e4572e', '#2e86ab', '#7a9e2e', '#a23b72', '#f1a208', '#3b3b98'];
 
 const countries = loadCountries(world);
@@ -115,6 +116,10 @@ map.on('load', () => {
   map.addSource('countries', { type: 'geojson', data: { type: 'FeatureCollection', features: countries } });
   map.addLayer({ id: 'countries-hit', type: 'fill', source: 'countries', paint: { 'fill-color': '#000', 'fill-opacity': 0 } });
   map.addLayer({
+    id: 'similar', type: 'fill', source: 'countries', filter: ['==', ['id'], -1],
+    paint: { 'fill-color': '#1d1d1f', 'fill-opacity': 0.3 },
+  });
+  map.addLayer({
     id: 'target-line', type: 'line', source: 'countries', filter: ['==', ['id'], -1],
     paint: { 'line-color': '#1d1d1f', 'line-width': 1.5, 'line-dasharray': [2, 2] },
   });
@@ -212,6 +217,7 @@ map.on('load', () => {
   function end() {
     drag = null;
     clearGuides();
+    map.setFilter('similar', ['==', ['id'], -1]);
     map.off('mousemove', move);
     map.off('touchmove', move);
     map.getCanvas().style.cursor = '';
@@ -223,6 +229,11 @@ map.on('load', () => {
     const copy = copies.find((c) => c.id === e.features[0].properties.id);
     drag = { copy, grab: e.lngLat.wrap().toArray(), c: copy.c };
     if (copy !== selected) select(copy);
+    const ids = countries
+      .filter((f) => f.id !== copy.cid && Math.abs(countryArea(f) / copy.area - 1) <= SIMILAR)
+      .map((f) => f.id);
+    map.setPaintProperty('similar', 'fill-color', copy.color);
+    map.setFilter('similar', ['in', ['id'], ['literal', ids]]);
     map.getCanvas().style.cursor = 'grabbing';
     map.on('mousemove', move);
     map.on('touchmove', move);
