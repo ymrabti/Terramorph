@@ -115,6 +115,8 @@ document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (
 // Live GitHub stats; on failure (offline, rate limit) the "—" placeholders stay.
 // ponytail: unauthenticated API (60 req/h per IP), cache in sessionStorage if that bites.
 const REPO = 'ymrabti/Terramorph';
+const STAR_MIN = 1000; // star count stays hidden below this (removed, so .stats nth-child borders stay right)
+const starGate = (show) => document.querySelectorAll('[data-gate="stars"]').forEach((el) => (show ? (el.hidden = false) : el.remove()));
 const gh = (path) => fetch(`https://api.github.com/${path}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
 Promise.all([
   gh(`repos/${REPO}`),
@@ -126,8 +128,9 @@ Promise.all([
     for (const [k, v] of Object.entries(stats)) {
       document.querySelectorAll(`[data-stat="${k}"]`).forEach((el) => (el.textContent = v.toLocaleString()));
     }
+    starGate(stats.stars >= STAR_MIN);
   })
-  .catch(() => {});
+  .catch(() => starGate(false));
 
 map.on('load', () => {
   const splash = $('splash');

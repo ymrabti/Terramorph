@@ -164,13 +164,13 @@
     .sheet li { display: list-item; padding: 0; }
     .sheet li::marker { color: var(--terra); }
     .sheet strong { font-weight: 600; }
-    .stats { display: grid; grid-template-columns: repeat(4, 1fr); margin: 4px 0 0; border-block: 1px solid var(--rule); }
+    .stats { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;margin: 4px 0 0; border-block: 1px solid var(--rule); }
     .stats div { padding: 12px 10px; border-left: 1px solid var(--rule); }
     .stats div:first-child { border-left: 0; padding-left: 0; }
     .stats dt { font-size: 12px; color: var(--muted); }
     .stats dd { margin: 2px 0 0; font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
     @media (max-width: 480px) {
-      .stats { grid-template-columns: repeat(2, 1fr); }
+      .stats { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
       .stats div:nth-child(3) { border-left: 0; padding-left: 0; }
       .stats div:nth-child(n+3) { border-top: 1px solid var(--rule); }
     }
@@ -210,8 +210,8 @@
     <h1><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/><path fill="var(--terra)" fill-opacity="0.9" d="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z"><animate attributeName="d" dur="4s" repeatCount="indefinite" values="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z;M32.00 12.00C37.30 12.00 42.39 14.11 46.14 17.86C49.89 21.61 52.00 26.70 52.00 32.00C52.00 37.30 49.89 42.39 46.14 46.14C42.39 49.89 37.30 52.00 32.00 52.00C26.70 52.00 21.61 49.89 17.86 46.14C14.11 42.39 12.00 37.30 12.00 32.00C12.00 26.70 14.11 21.61 17.86 17.86C21.61 14.11 26.70 12.00 32.00 12.00Z;M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z" keyTimes="0;0.5;1" calcMode="spline" keySplines=".65 0 .35 1;.65 0 .35 1"/></path></svg>terramorph<span class="sr-only">: true size of countries map</span></h1>
     <button class="nav-btn" data-open="about" aria-label="About Terramorph"><svg class="icon"><use href="#i-info"/></svg><span class="label">About</span></button>
     <button class="nav-btn" data-open="dev" aria-label="About the developer"><svg class="icon"><use href="#i-user"/></svg><span class="label">Developer</span></button>
-    <a class="nav-btn gh" href="https://github.com/ymrabti/Terramorph" target="_blank" rel="noopener" aria-label="Terramorph on GitHub, stars">
-      <svg class="icon"><use href="#i-gh"/></svg><svg class="icon"><use href="#i-star"/></svg><span class="count" data-stat="stars">—</span>
+    <a class="nav-btn gh" href="https://github.com/ymrabti/Terramorph" target="_blank" rel="noopener" aria-label="Terramorph on GitHub">
+      <svg class="icon"><use href="#i-gh"/></svg><svg class="icon" hidden data-gate="stars"><use href="#i-star"/></svg><span class="count" hidden data-gate="stars" data-stat="stars">—</span>
     </a>
   </header>
 
@@ -264,7 +264,7 @@
       <section>
         <h3>Open source</h3>
         <dl class="stats" aria-label="GitHub repository stats">
-          <div><dt>Stars</dt><dd data-stat="stars">—</dd></div>
+          <div hidden data-gate="stars"><dt>Stars</dt><dd data-stat="stars">—</dd></div>
           <div><dt>Forks</dt><dd data-stat="forks">—</dd></div>
           <div><dt>Pull requests</dt><dd data-stat="prs">—</dd></div>
           <div><dt>Issues</dt><dd data-stat="issues">—</dd></div>
