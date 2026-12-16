@@ -107,6 +107,28 @@ const MOROCCO_SOUTH_BOX = {
 // Reduced motion: freeze the logo morph (CSS can't stop SMIL).
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelectorAll('animate').forEach((a) => a.remove());
 
+// About / Developer dialogs: Esc and the close button are native; a click on the dialog box
+// itself (not its .sheet) is a backdrop click.
+document.querySelectorAll('[data-open]').forEach((b) => (b.onclick = () => $(b.dataset.open).showModal()));
+document.querySelectorAll('dialog').forEach((d) => d.addEventListener('click', (e) => e.target === d && d.close()));
+
+// Live GitHub stats; on failure (offline, rate limit) the "—" placeholders stay.
+// ponytail: unauthenticated API (60 req/h per IP), cache in sessionStorage if that bites.
+const REPO = 'ymrabti/Terramorph';
+const gh = (path) => fetch(`https://api.github.com/${path}`).then((r) => (r.ok ? r.json() : Promise.reject(r.status)));
+Promise.all([
+  gh(`repos/${REPO}`),
+  gh(`search/issues?q=repo:${REPO}+type:pr&per_page=1`),
+  gh(`search/issues?q=repo:${REPO}+type:issue&per_page=1`),
+])
+  .then(([repo, prs, issues]) => {
+    const stats = { stars: repo.stargazers_count, forks: repo.forks_count, prs: prs.total_count, issues: issues.total_count };
+    for (const [k, v] of Object.entries(stats)) {
+      document.querySelectorAll(`[data-stat="${k}"]`).forEach((el) => (el.textContent = v.toLocaleString()));
+    }
+  })
+  .catch(() => {});
+
 map.on('load', () => {
   const splash = $('splash');
   splash.classList.add('done');
