@@ -139,6 +139,24 @@
     .bar i { display: block; height: 100%; border-radius: 3px; }
     #cmp-ratio { color: var(--ink); font-weight: 600; }
 
+    /* Hover card on a country copy; JS places it next to the pointer */
+    #tip {
+      position: absolute; top: 0; left: 0; z-index: 1; width: max-content; max-width: min(280px, calc(100vw - 24px)); box-sizing: border-box;
+      padding: 12px 14px; border: 2px solid; border-radius: 10px; background: #fff; box-shadow: 0 2px 12px #0002;
+      pointer-events: none;
+    }
+    #tip[hidden] { display: none; }
+    .tip-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 17px; letter-spacing: -0.01em; }
+    #tip-flag { width: 40px; height: 30px; flex: none; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px var(--rule); }
+    #tip-flag[hidden] { display: none; }
+    #tip dl { margin: 0; display: grid; gap: 2px; }
+    #tip dl div { display: flex; gap: 6px; }
+    #tip dt { color: var(--muted); }
+    #tip dt::after { content: ':'; }
+    #tip dd { margin: 0; font-variant-numeric: tabular-nums; }
+    #tip-fact { margin-top: 8px; color: var(--ink); }
+    #tip-fact:empty { display: none; }
+
     /* Dialogs: padding lives on .sheet so a click on the dialog itself is a backdrop click */
     dialog {
       padding: 0; border: 1px solid var(--rule); border-radius: 12px; width: min(600px, calc(100vw - 24px)); max-height: min(84vh, 760px);
@@ -230,6 +248,14 @@
     <p id="cmp-ratio"></p>
   </div>
   <div id="map"></div>
+  <div id="tip" role="tooltip" hidden>
+    <div class="tip-head"><img id="tip-flag" alt="" width="40" height="30"><strong id="tip-name"></strong></div>
+    <dl>
+      <div><dt>Area</dt><dd id="tip-area"></dd></div>
+      <div id="tip-pop-row"><dt>Population</dt><dd id="tip-pop"></dd></div>
+    </dl>
+    <p id="tip-fact"></p>
+  </div>
   </main>
 
   <dialog id="about" aria-labelledby="about-title">
@@ -259,7 +285,7 @@
       </section>
       <section>
         <h3>Data and stack</h3>
-        <p>Country shapes come from Natural Earth (1:50m, via world-atlas). The basemap is OpenFreeMap Positron (OpenStreetMap data), drawn with MapLibre GL. d3-geo does the spherical math. Morocco is shown with its southern provinces, and the basemap's disputed lines inside it are hidden.</p>
+        <p>Country shapes come from Natural Earth (1:50m, via world-atlas). Population figures are the World Bank's (World Development Indicators, CC BY 4.0) and flags come from flag-icons. The basemap is OpenFreeMap Positron (OpenStreetMap data), drawn with MapLibre GL. d3-geo does the spherical math. Morocco is shown with its southern provinces, and the basemap's disputed lines inside it are hidden.</p>
       </section>
       <section>
         <h3>Open source</h3>
