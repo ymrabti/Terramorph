@@ -3,17 +3,77 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Terramorph</title>
+  <title>Terramorph: Compare True Country Sizes on the Mercator Map</title>
+  <meta name="description" content="Drag any country across the map and watch Mercator distort it. Terramorph shows true country sizes with geodesic area in km², free and open source.">
+  <link rel="canonical" href="https://terramorph.youmti.net/">
+  <meta name="author" content="Younes M'RABTI">
+  <meta name="robots" content="index, follow, max-image-preview:large">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
   <meta name="theme-color" content="#f4f4f2">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Terramorph">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://terramorph.youmti.net/">
+  <meta property="og:title" content="Terramorph: Compare True Country Sizes on the Mercator Map">
+  <meta property="og:description" content="Drag any country across the map and watch Mercator distort it. True area in km², always.">
+  <meta property="og:image" content="https://terramorph.youmti.net/og.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Terramorph logo with the tagline: Every country, at its true size.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Terramorph: Compare True Country Sizes on the Mercator Map">
+  <meta name="twitter:description" content="Drag any country across the map and watch Mercator distort it. True area in km², always.">
+  <meta name="twitter:image" content="https://terramorph.youmti.net/og.png">
+  <meta name="twitter:image:alt" content="Terramorph logo with the tagline: Every country, at its true size.">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "@id": "https://terramorph.youmti.net/#app",
+        "name": "Terramorph",
+        "url": "https://terramorph.youmti.net/",
+        "description": "Interactive map to compare the true size of countries. Drag a country and watch the Mercator projection distort it while its geodesic area stays fixed.",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript and WebGL",
+        "image": "https://terramorph.youmti.net/og.png",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "author": { "@id": "https://youmti.net/#person" }
+      },
+      {
+        "@type": "SoftwareSourceCode",
+        "name": "Terramorph",
+        "codeRepository": "https://github.com/ymrabti/Terramorph",
+        "programmingLanguage": "JavaScript",
+        "author": { "@id": "https://youmti.net/#person" }
+      },
+      {
+        "@type": "Person",
+        "@id": "https://youmti.net/#person",
+        "name": "Younes M'RABTI",
+        "jobTitle": "GIS Engineer",
+        "url": "https://youmti.net/",
+        "sameAs": ["https://github.com/ymrabti", "https://www.linkedin.com/in/younesmrabti1996/"]
+      }
+    ]
+  }
+  </script>
   <style>
     :root {
       --ink: #1d1d1f; --paper: #f4f4f2; --muted: #555; --rule: #1d1d1f1f;
       --terra: #e4572e; --sea: #2e86ab;
       --nav-h: 52px;
     }
-    html, body, #map { margin: 0; height: 100%; }
+    html, body, main, #map { margin: 0; height: 100%; }
     body { font: 14px/1.4 system-ui, sans-serif; color: var(--ink); background: var(--paper); }
+    .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
     .mark { width: 28px; height: 28px; flex: none; }
     svg.icon { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -147,7 +207,7 @@
   </div>
 
   <header id="nav">
-    <h1><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/><path fill="var(--terra)" fill-opacity="0.9" d="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z"><animate attributeName="d" dur="4s" repeatCount="indefinite" values="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z;M32.00 12.00C37.30 12.00 42.39 14.11 46.14 17.86C49.89 21.61 52.00 26.70 52.00 32.00C52.00 37.30 49.89 42.39 46.14 46.14C42.39 49.89 37.30 52.00 32.00 52.00C26.70 52.00 21.61 49.89 17.86 46.14C14.11 42.39 12.00 37.30 12.00 32.00C12.00 26.70 14.11 21.61 17.86 17.86C21.61 14.11 26.70 12.00 32.00 12.00Z;M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z" keyTimes="0;0.5;1" calcMode="spline" keySplines=".65 0 .35 1;.65 0 .35 1"/></path></svg>terramorph</h1>
+    <h1><svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="20" fill="none" stroke="var(--ink)" stroke-width="1.5" stroke-dasharray="3 3"/><path fill="var(--terra)" fill-opacity="0.9" d="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z"><animate attributeName="d" dur="4s" repeatCount="indefinite" values="M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z;M32.00 12.00C37.30 12.00 42.39 14.11 46.14 17.86C49.89 21.61 52.00 26.70 52.00 32.00C52.00 37.30 49.89 42.39 46.14 46.14C42.39 49.89 37.30 52.00 32.00 52.00C26.70 52.00 21.61 49.89 17.86 46.14C14.11 42.39 12.00 37.30 12.00 32.00C12.00 26.70 14.11 21.61 17.86 17.86C21.61 14.11 26.70 12.00 32.00 12.00Z;M35.46 9.09C39.93 11.25 38.97 18.88 42.00 19.77C46.70 21.15 59.95 29.49 56.77 37.02C54.41 42.59 49.05 45.30 46.15 46.15C42.80 47.13 37.58 43.83 34.05 45.54C30.94 47.04 19.08 52.32 14.88 46.00C11.33 40.64 6.48 35.77 5.71 30.68C4.70 24.03 17.38 25.40 19.71 23.85C23.60 21.28 29.16 6.05 35.46 9.09Z" keyTimes="0;0.5;1" calcMode="spline" keySplines=".65 0 .35 1;.65 0 .35 1"/></path></svg>terramorph<span class="sr-only">: true size of countries map</span></h1>
     <button class="nav-btn" data-open="about" aria-label="About Terramorph"><svg class="icon"><use href="#i-info"/></svg><span class="label">About</span></button>
     <button class="nav-btn" data-open="dev" aria-label="About the developer"><svg class="icon"><use href="#i-user"/></svg><span class="label">Developer</span></button>
     <a class="nav-btn gh" href="https://github.com/ymrabti/Terramorph" target="_blank" rel="noopener" aria-label="Terramorph on GitHub, stars">
@@ -155,6 +215,9 @@
     </a>
   </header>
 
+  <noscript><p style="position:relative;z-index:3;padding:80px 16px 0">Terramorph is an interactive map that shows the true size of countries. Drag any country across the Mercator map and watch it grow toward the poles while its real area in km² stays fixed. It needs JavaScript to run. Source code: <a href="https://github.com/ymrabti/Terramorph">github.com/ymrabti/Terramorph</a>.</p></noscript>
+
+  <main>
   <div id="panel">
     <p>Click a country to copy it, then drag the copy. Its true area stays the same.</p>
     <ul id="legend"></ul>
@@ -166,6 +229,8 @@
     <div class="bar"><i id="cmp-b-bar" style="background:#888"></i></div>
     <p id="cmp-ratio"></p>
   </div>
+  <div id="map"></div>
+  </main>
 
   <dialog id="about" aria-labelledby="about-title">
     <div class="sheet">
@@ -237,7 +302,6 @@
     </div>
   </dialog>
 
-  <div id="map"></div>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
