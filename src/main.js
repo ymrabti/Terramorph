@@ -6,6 +6,7 @@ import world from 'world-atlas/countries-50m.json';
 import { rotator, moveGeometry, maxAbsLat, areaKm2, unwrap } from './geo.js';
 import { loadCountries } from './countries.js';
 import { morphGeometry, countryAt, morphWeight, morphZone } from './morph.js';
+import { infoOf, flagUrl, fmtPop, factFor } from './info.js';
 
 // Bundling moves maplibre away from its worker file; point it at the real one.
 setWorkerUrl(workerUrl);
@@ -54,6 +55,37 @@ function renderCompare() {
     : `${big} is ${r < 10 ? r.toFixed(1) : Math.round(r)}× the size of ${small}`;
 }
 
+// Hover card for the copy under the pointer: flag, name, true area, population, one fact.
+const facts = new globalThis.Map();
+let tipCopy = null;
+function renderTip(copy, point) {
+  const tip = $('tip');
+  tip.hidden = !copy;
+  if (!copy) return (tipCopy = null);
+  if (copy !== tipCopy) {
+    tipCopy = copy;
+    const src = countries[copy.cid];
+    const info = infoOf(src);
+    const flag = flagUrl(info);
+    $('tip-flag').hidden = !flag;
+    if (flag) $('tip-flag').src = flag;
+    $('tip-name').textContent = copy.name;
+    $('tip-area').textContent = fmt(copy.area);
+    $('tip-pop-row').hidden = !info?.pop;
+    $('tip-pop').textContent = info?.pop ? fmtPop(info.pop) : '';
+    if (!facts.has(copy.cid)) facts.set(copy.cid, factFor(src, countries, countryArea));
+    $('tip-fact').textContent = facts.get(copy.cid);
+    tip.style.borderColor = copy.color;
+  }
+  // Below-right of the pointer, flipped to stay inside the map.
+  const GAP = 16;
+  const { clientWidth: W, clientHeight: H } = map.getContainer();
+  const { offsetWidth: w, offsetHeight: h } = tip;
+  const x = point.x + GAP + w > W ? point.x - GAP - w : point.x + GAP;
+  const y = point.y + GAP + h > H ? point.y - GAP - h : point.y + GAP;
+  tip.style.transform = `translate(${Math.max(0, x)}px, ${Math.max(0, y)}px)`;
+}
+
 function select(copy) {
   selected = copy;
   renderLegend();
@@ -86,6 +118,7 @@ function renderLegend() {
       remove.onclick = () => {
         copies = copies.filter((x) => x !== c);
         c.label.remove();
+        if (tipCopy === c) renderTip(null);
         redraw();
         select(selected === c ? copies.at(-1) ?? null : selected);
       };
@@ -259,6 +292,7 @@ map.on('load', () => {
     e.preventDefault(); // stops map panning for this gesture
     const copy = copies.find((c) => c.id === e.features[0].properties.id);
     drag = { copy, grab: e.lngLat.wrap().toArray(), c: copy.c };
+    renderTip(null);
     if (copy !== selected) select(copy);
     const ids = countries
       .filter((f) => f.id !== copy.cid && Math.abs(countryArea(f) / copy.area - 1) <= SIMILAR)
@@ -280,12 +314,16 @@ map.on('load', () => {
       hovered = next;
       renderCompare();
     }
+    // Tooltip only for a mouse resting on a copy, not while dragging or on touch.
+    const over = !drag && !e.originalEvent.touches && map.queryRenderedFeatures(e.point, { layers: ['copies-fill'] })[0];
+    renderTip(over ? copies.find((c) => c.id === over.properties.id) : null, e.point);
   }
   map.on('mousemove', hover);
   map.on('touchmove', hover);
   map.getCanvas().addEventListener('mouseleave', () => {
     hovered = null;
     renderCompare();
+    renderTip(null);
   });
 
   map.on('mousedown', 'copies-fill', start);
